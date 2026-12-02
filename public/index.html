@@ -1,215 +1,1276 @@
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rail Range | Mumbai Local</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      color: #172033;
-    }
-    header {
-      background: #102b50;
-      color: white;
-      padding: 22px;
-      text-align: center;
-    }
-    main {
-      max-width: 750px;
-      margin: 30px auto;
-      padding: 20px;
-    }
-    .card {
-      background: white;
-      padding: 24px;
-      margin-bottom: 20px;
-      border-radius: 12px;
-      box-shadow: 0 3px 12px #00000012;
-    }
-    input, select, button {
-      width: 100%;
-      padding: 12px;
-      margin: 9px 0;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      font-size: 15px;
-    }
-    button {
-      background: #1769aa;
-      color: white;
-      border: 0;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    button:hover { background: #104d80; }
-    .result {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      background: #edf5ff;
-      padding: 15px;
-      border-radius: 8px;
-      margin-top: 15px;
-    }
-    .train {
-      border-bottom: 1px solid #ddd;
-      padding: 10px 0;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <h1>🚆 Rail Range</h1>
-    <p>Mumbai Local Ticket Booking System</p>
-  </header>
-
-  <main>
-    <section class="card">
-      <h2>Available Local Trains</h2>
-      <button onclick="loadTrains()">View Trains</button>
-      <div id="trains">Click View Trains to load services.</div>
-    </section>
-
-    <section class="card">
-      <h2>Book Your Ticket</h2>
-      <input id="passenger" placeholder="Passenger name">
-      <select id="train">
-        <option value="">Select a train</option>
-      </select>
-      <button onclick="bookTicket()">Book Ticket</button>
-      <div id="bookingResult" class="result">Your booking details will appear here.</div>
-    </section>
-
-    <section class="card">
-      <h2>Check Booking Status</h2>
-      <input id="bookingId" placeholder="Enter booking ID">
-      <button onclick="checkBooking()">Check Status</button>
-      <button onclick="cancelBooking()">Cancel Ticket</button>
-      <div id="statusResult" class="result"></div>
-    </section>
-
-    <section class="card">
-      <h2>Make Payment</h2>
-      <input id="paymentBookingId" placeholder="Enter confirmed booking ID">
-      <button onclick="makePayment()">Pay Now</button>
-      <div id="paymentResult" class="result"></div>
-    </section>
-  </main>
-
-  <script>
-    async function api(url, options = {}) {
-      const response = await fetch(url, options);
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Request failed");
-      return data;
-    }
-
-    async function loadTrains() {
-      const container = document.getElementById("trains");
-      const select = document.getElementById("train");
-
-      try {
-        const trains = await api("/api/trains");
-        container.innerHTML = "";
-        select.innerHTML = '<option value="">Select a train</option>';
-
-        trains.forEach(t => {
-          const item = document.createElement("div");
-          item.className = "train";
-          item.textContent =
-            `${t.name}: ${t.from} → ${t.to} | ₹${t.fare}`;
-          container.appendChild(item);
-
-          const option = document.createElement("option");
-          option.value = t.id;
-          option.textContent = `${t.name} (₹${t.fare})`;
-          select.appendChild(option);
-        });
-      } catch (error) {
-        container.textContent = error.message;
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rail Range | Mumbai Local Ticket Booking</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+      :root {
+        --navy: #102b50;
+        --blue: #1769aa;
+        --light: #f3f6fb;
+        --green: #16804a;
+        --red: #c0392b;
+        --muted: #64748b;
+        --border: #e3eaf2;
       }
-    }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--light);
+        color: #1e293b;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      header {
+        background: linear-gradient(120deg, #102b50, #1769aa);
+        color: white;
+        padding: 20px 6%;
+      }
+      .nav {
+        max-width: 1150px;
+        margin: auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .logo {
+        font-size: 25px;
+        font-weight: 800;
+      }
+      .logo span {
+        color: #93d4ff;
+      }
+      .nav small {
+        color: #dbeafe;
+      }
+      .hero {
+        max-width: 1150px;
+        margin: 25px auto;
+        padding: 0 18px;
+      }
+      .hero-box {
+        padding: 30px;
+        border-radius: 18px;
+        color: white;
+        background: linear-gradient(120deg, #153b67, #247bb8);
+      }
+      .hero-box h1 {
+        margin: 0 0 10px;
+        font-size: 32px;
+      }
+      .hero-box p {
+        line-height: 1.6;
+        color: #dbeafe;
+      }
+      .hero-tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .tag {
+        background: #ffffff20;
+        border: 1px solid #ffffff40;
+        padding: 7px 12px;
+        border-radius: 30px;
+        font-size: 12px;
+      }
+      main {
+        max-width: 1150px;
+        margin: auto;
+        padding: 0 18px 40px;
+      }
+      .section-title {
+        font-size: 21px;
+        margin: 28px 0 15px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        padding: 21px;
+        box-shadow: 0 4px 18px #142c4a0a;
+        margin-bottom: 16px;
+      }
+      .card h3 {
+        margin: 0 0 17px;
+        color: var(--navy);
+      }
+      .train-card {
+        padding: 17px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: white;
+      }
+      .train-card b {
+        color: var(--navy);
+      }
+      .train-card p {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .fare {
+        font-size: 22px;
+        color: var(--green);
+        font-weight: 800;
+      }
+      label {
+        display: block;
+        font-weight: 700;
+        font-size: 13px;
+        margin: 14px 0 7px;
+      }
+      input,
+      select {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        background: white;
+        font-size: 14px;
+        color: #1e293b;
+      }
+      input:focus,
+      select:focus {
+        outline: 2px solid #93c5fd;
+        border-color: var(--blue);
+      }
+      button {
+        border: 0;
+        padding: 12px 17px;
+        border-radius: 9px;
+        background: var(--blue);
+        color: white;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(0.94);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.secondary {
+        background: #e8f1fa;
+        color: var(--navy);
+      }
+      button.danger {
+        background: #fff0ee;
+        color: var(--red);
+      }
+      button.success {
+        background: var(--green);
+      }
+      button.full {
+        width: 100%;
+        margin-top: 16px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .row > * {
+        flex: 1;
+      }
+      .swap {
+        flex: 0 0 44px;
+        height: 42px;
+        padding: 0;
+        margin-top: 23px;
+        background: #e8f1fa;
+        color: var(--navy);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .hidden {
+        display: none !important;
+      }
+      .fare-box {
+        background: #f0f7ff;
+        border: 1px solid #cfe5fb;
+        border-radius: 12px;
+        padding: 16px;
+        margin-top: 18px;
+      }
+      .fare-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 0;
+        font-size: 14px;
+      }
+      .total {
+        font-size: 25px;
+        font-weight: 800;
+        color: var(--green);
+      }
+      .alert {
+        padding: 13px 15px;
+        border-radius: 10px;
+        margin: 12px 0;
+        display: none;
+        line-height: 1.5;
+        font-size: 14px;
+      }
+      .alert.show {
+        display: block;
+      }
+      .alert.error {
+        background: #fff0ee;
+        color: #a62e22;
+        border: 1px solid #ffd0ca;
+      }
+      .alert.success {
+        background: #eaf8ef;
+        color: #126b3e;
+        border: 1px solid #bce8ca;
+      }
+      .alert.info {
+        background: #edf6ff;
+        color: #15558b;
+        border: 1px solid #c7e1fa;
+      }
+      .status {
+        display: inline-block;
+        padding: 6px 10px;
+        border-radius: 30px;
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .status.CONFIRMED {
+        background: #e3f8eb;
+        color: #14723d;
+      }
+      .status.CANCELLED {
+        background: #ffe8e5;
+        color: #ae3025;
+      }
+      .status.PENDING_PAYMENT {
+        background: #fff4d8;
+        color: #986300;
+      }
+      .ticket {
+        border: 1px dashed #9db4ca;
+        border-radius: 14px;
+        padding: 22px;
+        background: white;
+      }
+      .ticket-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        border-bottom: 1px dashed #cbd5e1;
+        padding-bottom: 15px;
+      }
+      .ticket-route {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 12px;
+        text-align: center;
+        padding: 22px 0;
+      }
+      .station {
+        font-size: 19px;
+        font-weight: 800;
+        color: var(--navy);
+      }
+      .route-line {
+        color: var(--blue);
+        font-size: 22px;
+      }
+      .ticket-details {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 15px;
+        border-top: 1px dashed #cbd5e1;
+        padding-top: 17px;
+      }
+      .detail small {
+        display: block;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .detail b {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .qr-wrap {
+        text-align: center;
+        margin-top: 20px;
+        padding: 18px;
+        background: #f8fafc;
+        border-radius: 12px;
+      }
+      #qrcode {
+        display: flex;
+        justify-content: center;
+        margin: 12px auto;
+      }
+      #qrcode img,
+      #qrcode canvas {
+        max-width: 180px;
+      }
+      .history-item {
+        padding: 16px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .history-item:last-child {
+        border-bottom: 0;
+      }
+      .history-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .worker-list {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      .worker {
+        background: #eaf3fc;
+        color: #164e7c;
+        padding: 9px 12px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      footer {
+        text-align: center;
+        color: var(--muted);
+        font-size: 12px;
+        padding: 25px 15px;
+      }
+      @media (max-width: 600px) {
+        .hero-box {
+          padding: 23px;
+        }
+        .hero-box h1 {
+          font-size: 25px;
+        }
+        .row {
+          flex-wrap: wrap;
+        }
+        .swap {
+          flex: 1;
+          margin-top: 0;
+        }
+        .ticket-route {
+          gap: 5px;
+        }
+        .station {
+          font-size: 15px;
+        }
+      }
+    </style>
+  </head>
 
-    async function bookTicket() {
-      const passengerName =
-        document.getElementById("passenger").value;
-      const trainId = document.getElementById("train").value;
+  <body>
+    <header>
+      <div class="nav">
+        <div class="logo">🚆 Rail <span>Range</span></div>
+        <small>Mumbai Local Smart Ticketing</small>
+      </div>
+    </header>
 
-      try {
-        const booking = await api("/api/bookings", {
-          method: "POST",
+    <section class="hero">
+      <div class="hero-box">
+        <h1>Your journey, made simpler.</h1>
+        <p>
+          Select your stations, calculate your fare, authenticate your demo
+          payment and receive your digital ticket.
+        </p>
+        <div class="hero-tags">
+          <span class="tag">🎫 Smart Booking</span>
+          <span class="tag">🔐 Demo OTP</span>
+          <span class="tag">▦ QR Ticket</span>
+          <span class="tag">📊 Monitored API</span>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <h2 class="section-title">🚉 Available Railway Lines</h2>
+      <div class="grid">
+        <div class="train-card">
+          <b>🚆 Central Line</b>
+          <p>CSMT · Dadar · Kurla · Thane · Kalyan</p>
+        </div>
+        <div class="train-card">
+          <b>🚆 Western Line</b>
+          <p>Churchgate · Dadar · Bandra · Andheri · Virar</p>
+        </div>
+        <div class="train-card">
+          <b>🚆 Harbour Line</b>
+          <p>CSMT · Wadala · Chembur · Vashi · Panvel</p>
+        </div>
+      </div>
+
+      <h2 class="section-title">🎫 Book Your Journey</h2>
+      <section class="card">
+        <h3>1. Journey Details</h3>
+
+        <div class="row">
+          <div>
+            <label for="source">Source Station</label>
+            <select id="source">
+              <option value="">Loading stations...</option>
+            </select>
+          </div>
+
+          <button class="swap" id="swap" title="Swap stations">⇄</button>
+
+          <div>
+            <label for="destination">Destination Station</label>
+            <select id="destination">
+              <option value="">Select destination</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="travelClass">Travel Class</label>
+            <select id="travelClass">
+              <option value="SECOND">Second Class</option>
+              <option value="FIRST">First Class</option>
+            </select>
+          </div>
+          <div>
+            <label for="journeyType">Journey Type</label>
+            <select id="journeyType">
+              <option value="SINGLE">Single Journey</option>
+              <option value="RETURN">Return Journey</option>
+            </select>
+          </div>
+          <div>
+            <label for="passengerCount">Passengers</label>
+            <select id="passengerCount">
+              <option value="1">1 Passenger</option>
+              <option value="2">2 Passengers</option>
+              <option value="3">3 Passengers</option>
+              <option value="4">4 Passengers</option>
+              <option value="5">5 Passengers</option>
+              <option value="6">6 Passengers</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="passengerNames"></div>
+
+        <button class="full" id="calculateBtn">
+          Calculate Distance & Fare
+        </button>
+
+        <div id="fareBox" class="fare-box hidden">
+          <h3>Journey Fare Summary</h3>
+          <div class="fare-line"><span>Route</span><b id="routeText">-</b></div>
+          <div class="fare-line">
+            <span>Railway line</span><b id="lineText">-</b>
+          </div>
+          <div class="fare-line">
+            <span>Distance</span><b id="distanceText">-</b>
+          </div>
+          <div class="fare-line">
+            <span>Journey type</span><b id="journeyText">-</b>
+          </div>
+          <div class="fare-line"><span>Class</span><b id="classText">-</b></div>
+          <div class="fare-line">
+            <span>Passengers</span><b id="countText">-</b>
+          </div>
+          <div class="fare-line">
+            <span>Fare per passenger</span><b id="perPersonText">-</b>
+          </div>
+          <hr style="border: 0; border-top: 1px solid #cfe0ef" />
+          <div class="fare-line">
+            <b>Total Amount</b>
+            <span class="total" id="totalText">₹0</span>
+          </div>
+          <button class="full success" id="bookBtn">Continue to Booking</button>
+        </div>
+      </section>
+
+      <div id="bookingAlert" class="alert"></div>
+
+      <section class="card hidden" id="paymentSection">
+        <h3>2. Secure Demo Payment</h3>
+        <p class="hint">
+          Your booking has been created. Select a payment method and
+          authenticate using the demo OTP.
+        </p>
+
+        <div class="fare-line">
+          <span>Booking ID</span><b id="paymentBookingId"></b>
+        </div>
+        <div class="fare-line">
+          <span>Amount to pay</span><b id="paymentAmount"></b>
+        </div>
+
+        <label for="paymentMethod">Payment Method</label>
+        <select id="paymentMethod">
+          <option value="UPI">📱 UPI</option>
+          <option value="CARD">💳 Debit / Credit Card (Demo)</option>
+          <option value="NETBANKING">🏦 Net Banking (Demo)</option>
+        </select>
+
+        <button class="full" id="initiateBtn">Proceed to Demo Payment</button>
+
+        <div id="otpArea" class="hidden">
+          <div class="alert info show">
+            Demo OTP generated successfully. Use <b>123456</b> to test
+            authentication. This OTP is for demonstration only.
+          </div>
+          <label for="otp">Enter 6-Digit OTP</label>
+          <input
+            id="otp"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Enter demo OTP"
+          />
+          <button class="full success" id="verifyBtn">
+            Verify OTP & Confirm Payment
+          </button>
+        </div>
+      </section>
+
+      <div id="paymentAlert" class="alert"></div>
+
+      <section class="card hidden" id="ticketSection">
+        <h2 style="color: #16804a; margin-top: 0">✓ Ticket Confirmed!</h2>
+        <p class="muted">Your demo payment was authenticated successfully.</p>
+
+        <div class="ticket">
+          <div class="ticket-top">
+            <div>
+              <b style="color: #102b50; font-size: 20px">🚆 RAIL RANGE</b>
+              <div class="hint">Mumbai Local Digital Ticket</div>
+            </div>
+            <span class="status CONFIRMED">CONFIRMED</span>
+          </div>
+
+          <div class="ticket-route">
+            <div>
+              <div class="hint">FROM</div>
+              <div class="station" id="ticketSource"></div>
+            </div>
+            <div class="route-line">→</div>
+            <div>
+              <div class="hint">TO</div>
+              <div class="station" id="ticketDestination"></div>
+            </div>
+          </div>
+
+          <div class="ticket-details">
+            <div class="detail">
+              <small>Passenger(s)</small>
+              <b id="ticketPassengers"></b>
+            </div>
+            <div class="detail">
+              <small>Distance</small>
+              <b id="ticketDistance"></b>
+            </div>
+            <div class="detail">
+              <small>Class</small>
+              <b id="ticketClass"></b>
+            </div>
+            <div class="detail">
+              <small>Journey</small>
+              <b id="ticketJourney"></b>
+            </div>
+            <div class="detail">
+              <small>Total Fare</small>
+              <b id="ticketFare"></b>
+            </div>
+            <div class="detail">
+              <small>Booking ID</small>
+              <b id="ticketId"></b>
+            </div>
+          </div>
+
+          <div class="qr-wrap">
+            <b>Digital QR Ticket</b>
+            <div id="qrcode"></div>
+            <div class="hint">Demo QR containing your ticket reference.</div>
+          </div>
+
+          <div
+            style="
+              margin-top: 18px;
+              border-top: 1px dashed #cbd5e1;
+              padding-top: 15px;
+            "
+          >
+            <div class="fare-line">
+              <span>Payment status</span><b style="color: #16804a">SUCCESS</b>
+            </div>
+            <div class="fare-line">
+              <span>Payment method</span><b id="ticketMethod"></b>
+            </div>
+            <div class="fare-line">
+              <span>Transaction ID</span><b id="ticketTransaction"></b>
+            </div>
+          </div>
+        </div>
+
+        <button class="full" id="printBtn">Print / Save Ticket</button>
+        <button class="full secondary" id="newBookingBtn">
+          Book Another Journey
+        </button>
+      </section>
+
+      <h2 class="section-title">📋 Manage Your Bookings</h2>
+      <section class="card">
+        <h3>Booking History</h3>
+        <button class="secondary" id="refreshHistoryBtn">
+          ↻ Refresh Booking History
+        </button>
+        <div id="historyList" style="margin-top: 15px">
+          <p class="muted">No bookings loaded yet.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3>🔎 Find Booking</h3>
+        <label for="lookupId">Booking ID</label>
+        <input id="lookupId" placeholder="Paste your booking ID" />
+        <button class="full" id="lookupBtn">Check Booking Status</button>
+        <div id="lookupResult"></div>
+      </section>
+
+      <h2 class="section-title">📊 System Monitoring</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Load Balancer</h3>
+          <p class="muted">Round-robin request distribution</p>
+          <div class="worker-list">
+            <span class="worker">Worker 1</span>
+            <span class="worker">Worker 2</span>
+            <span class="worker">Worker 3</span>
+          </div>
+          <p class="hint" id="workerStatus">Waiting for API requests...</p>
+        </div>
+        <div class="card">
+          <h3>Backend Health</h3>
+          <p id="healthStatus" class="muted">Checking connection...</p>
+          <p class="hint">Health endpoint: /health</p>
+        </div>
+        <div class="card">
+          <h3>Prometheus Metrics</h3>
+          <p class="muted">Application monitoring endpoint</p>
+          <a href="/metrics" target="_blank">Open /metrics</a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      Rail Range © 2026 | Mumbai Local Ticket Booking System<br />
+      Demo fare data and demo payments only. No real money is transferred.
+    </footer>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      let stationData = [];
+      let currentFare = null;
+      let currentBooking = null;
+      let currentPayment = null;
+      let currentPaymentResult = null;
+
+      function money(amount) {
+        return '₹' + Number(amount).toFixed(2).replace('.00', '');
+      }
+
+      function showAlert(id, message, type = 'info') {
+        const element = $(id);
+        element.className = 'alert show ' + type;
+        element.textContent = message;
+      }
+
+      function hideAlert(id) {
+        $(id).className = 'alert';
+      }
+
+      // All API requests use the same StackBlitz origin.
+      // Parse text first so HTML responses produce a useful error.
+      async function api(url, options = {}) {
+        const response = await fetch(url, {
+          ...options,
           headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": crypto.randomUUID()
+            'Content-Type': 'application/json',
+            ...(options.headers || {}),
           },
-          body: JSON.stringify({ passengerName, trainId })
         });
 
-        document.getElementById("bookingId").value =
-          booking.bookingId;
-        document.getElementById("paymentBookingId").value =
-          booking.bookingId;
+        const worker = response.headers.get('X-Load-Balancer-Worker');
+        if (worker) {
+          $('workerStatus').textContent =
+            'Last API request handled by: ' + worker;
+        }
 
-        document.getElementById("bookingResult").textContent =
-          JSON.stringify(booking, null, 2);
-      } catch (error) {
-        document.getElementById("bookingResult").textContent =
-          error.message;
+        const raw = await response.text();
+        let data;
+
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch {
+          throw new Error(
+            'The backend returned HTML instead of JSON. Check that the server is running and the API URL is correct.'
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Request failed.');
+        }
+
+        return data;
       }
-    }
 
-    async function checkBooking() {
-      const id = document.getElementById("bookingId").value;
-
-      try {
-        const booking = await api(
-          `/api/bookings/${encodeURIComponent(id)}`
-        );
-        document.getElementById("statusResult").textContent =
-          JSON.stringify(booking, null, 2);
-      } catch (error) {
-        document.getElementById("statusResult").textContent =
-          error.message;
-      }
-    }
-
-    async function cancelBooking() {
-      const id = document.getElementById("bookingId").value;
-
-      try {
-        const booking = await api(
-          `/api/bookings/${encodeURIComponent(id)}/cancel`,
-          { method: "POST" }
-        );
-        document.getElementById("statusResult").textContent =
-          JSON.stringify(booking, null, 2);
-      } catch (error) {
-        document.getElementById("statusResult").textContent =
-          error.message;
-      }
-    }
-
-    async function makePayment() {
-      const bookingId =
-        document.getElementById("paymentBookingId").value;
-
-      try {
-        const payment = await api("/api/payments", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ bookingId })
+      function post(url, body) {
+        return api(url, {
+          method: 'POST',
+          body: JSON.stringify(body),
         });
-        document.getElementById("paymentResult").textContent =
-          JSON.stringify(payment, null, 2);
-      } catch (error) {
-        document.getElementById("paymentResult").textContent =
-          error.message;
       }
-    }
-  </script>
-</body>
+
+      // --------------------------------------------------
+      // LOAD STATIONS
+      // --------------------------------------------------
+
+      async function loadStations() {
+        try {
+          const data = await api('/api/stations');
+          stationData = data.stations;
+
+          const options = stationData
+            .map(
+              (station) =>
+                `<option value="${station.id}">${station.name} — ${station.lineName}</option>`
+            )
+            .join('');
+
+          $('source').innerHTML =
+            '<option value="">Select source station</option>' + options;
+
+          $('destination').innerHTML =
+            '<option value="">Select destination station</option>' + options;
+
+          $('healthStatus').textContent = '✓ Backend connected';
+          $('healthStatus').style.color = '#16804a';
+
+          renderPassengerInputs();
+        } catch (error) {
+          $('source').innerHTML =
+            '<option value="">Unable to load stations</option>';
+
+          $('healthStatus').textContent = 'Backend connection failed';
+          showAlert('bookingAlert', error.message, 'error');
+        }
+      }
+
+      // --------------------------------------------------
+      // PASSENGER INPUTS
+      // --------------------------------------------------
+
+      function renderPassengerInputs() {
+        const count = Number($('passengerCount').value);
+
+        $('passengerNames').innerHTML = `
+    <h3 style="margin:20px 0 10px">Passenger Details</h3>
+    <div class="grid">
+      ${Array.from(
+        { length: count },
+        (_, i) => `
+        <div>
+          <label for="passenger${i}">Passenger ${i + 1} Name</label>
+          <input id="passenger${i}" maxlength="60"
+            placeholder="Enter passenger name" required>
+        </div>
+      `
+      ).join('')}
+    </div>
+  `;
+      }
+
+      $('passengerCount').addEventListener('change', () => {
+        renderPassengerInputs();
+        currentFare = null;
+        $('fareBox').classList.add('hidden');
+      });
+
+      function getPassengerNames() {
+        const count = Number($('passengerCount').value);
+        const names = [];
+
+        for (let i = 0; i < count; i++) {
+          const name = $('passenger' + i).value.trim();
+
+          if (name.length < 2) {
+            throw new Error('Enter a valid name for passenger ' + (i + 1));
+          }
+
+          names.push(name);
+        }
+
+        return names;
+      }
+
+      // --------------------------------------------------
+      // SWAP SOURCE AND DESTINATION
+      // --------------------------------------------------
+
+      $('swap').addEventListener('click', () => {
+        const source = $('source').value;
+        const destination = $('destination').value;
+
+        $('source').value = destination;
+        $('destination').value = source;
+
+        currentFare = null;
+        $('fareBox').classList.add('hidden');
+      });
+
+      // --------------------------------------------------
+      // FARE CALCULATION
+      // --------------------------------------------------
+
+      $('calculateBtn').addEventListener('click', async () => {
+        hideAlert('bookingAlert');
+
+        try {
+          const sourceId = $('source').value;
+          const destinationId = $('destination').value;
+
+          if (!sourceId || !destinationId) {
+            throw new Error('Please select both source and destination.');
+          }
+
+          const passengerCount = Number($('passengerCount').value);
+
+          const fare = await post('/api/fare', {
+            sourceId,
+            destinationId,
+            travelClass: $('travelClass').value,
+            journeyType: $('journeyType').value,
+            passengerCount,
+          });
+
+          currentFare = {
+            ...fare,
+            sourceId,
+            destinationId,
+          };
+
+          $('routeText').textContent = fare.source + ' → ' + fare.destination;
+
+          $('lineText').textContent = fare.lineName;
+          $('distanceText').textContent = fare.distanceKm + ' km';
+          $('journeyText').textContent = fare.journeyType;
+          $('classText').textContent = fare.travelClass;
+          $('countText').textContent = fare.passengerCount;
+          $('perPersonText').textContent = money(fare.totalFare);
+          $('totalText').textContent = money(fare.passengerTotal);
+
+          $('fareBox').classList.remove('hidden');
+        } catch (error) {
+          showAlert('bookingAlert', error.message, 'error');
+        }
+      });
+
+      // --------------------------------------------------
+      // CREATE BOOKING
+      // --------------------------------------------------
+
+      $('bookBtn').addEventListener('click', async () => {
+        try {
+          if (!currentFare) {
+            throw new Error('Calculate your fare first.');
+          }
+
+          const passengerNames = getPassengerNames();
+
+          const result = await post('/api/bookings', {
+            sourceId: currentFare.sourceId,
+            destinationId: currentFare.destinationId,
+            passengerNames,
+            travelClass: $('travelClass').value,
+            journeyType: $('journeyType').value,
+          });
+
+          currentBooking = result.booking;
+          currentPayment = null;
+          currentPaymentResult = null;
+
+          $('paymentBookingId').textContent = currentBooking.bookingId;
+
+          $('paymentAmount').textContent = money(currentBooking.fare);
+
+          $('paymentSection').classList.remove('hidden');
+          $('otpArea').classList.add('hidden');
+          $('ticketSection').classList.add('hidden');
+
+          showAlert(
+            'bookingAlert',
+            'Booking created successfully. Complete payment to confirm your ticket.',
+            'success'
+          );
+
+          $('paymentSection').scrollIntoView({ behavior: 'smooth' });
+          loadHistory();
+        } catch (error) {
+          showAlert('bookingAlert', error.message, 'error');
+        }
+      });
+
+      // --------------------------------------------------
+      // INITIATE PAYMENT AND GENERATE DEMO OTP
+      // --------------------------------------------------
+
+      $('initiateBtn').addEventListener('click', async () => {
+        try {
+          if (!currentBooking) {
+            throw new Error('Create a booking first.');
+          }
+
+          const result = await post('/api/payments/initiate', {
+            bookingId: currentBooking.bookingId,
+            paymentMethod: $('paymentMethod').value,
+          });
+
+          currentPayment = result;
+          $('otpArea').classList.remove('hidden');
+          $('otp').value = '';
+
+          showAlert(
+            'paymentAlert',
+            'Demo OTP generated. Enter 123456 to authenticate your payment.',
+            'info'
+          );
+
+          $('otpArea').scrollIntoView({ behavior: 'smooth' });
+        } catch (error) {
+          showAlert('paymentAlert', error.message, 'error');
+        }
+      });
+
+      // --------------------------------------------------
+      // VERIFY OTP AND DISPLAY TICKET
+      // --------------------------------------------------
+
+      $('verifyBtn').addEventListener('click', async () => {
+        try {
+          if (!currentPayment) {
+            throw new Error('Initiate payment first.');
+          }
+
+          const otp = $('otp').value.trim();
+
+          if (!/^\d{6}$/.test(otp)) {
+            throw new Error('Enter a valid 6-digit OTP.');
+          }
+
+          const result = await post('/api/payments/verify', {
+            paymentId: currentPayment.paymentId,
+            otp,
+          });
+
+          currentBooking = result.booking;
+          currentPaymentResult = result.payment;
+
+          showAlert(
+            'paymentAlert',
+            'Payment successful! Your ticket is confirmed.',
+            'success'
+          );
+
+          displayTicket(result.booking, result.payment);
+          loadHistory();
+        } catch (error) {
+          showAlert('paymentAlert', error.message, 'error');
+        }
+      });
+
+      // --------------------------------------------------
+      // DIGITAL TICKET AND QR CODE
+      // --------------------------------------------------
+
+      function displayTicket(booking, payment) {
+        $('ticketSource').textContent = booking.source;
+        $('ticketDestination').textContent = booking.destination;
+
+        $('ticketPassengers').textContent = booking.passengerNames.join(', ');
+
+        $('ticketDistance').textContent = booking.distanceKm + ' km';
+
+        $('ticketClass').textContent = booking.travelClass;
+
+        $('ticketJourney').textContent = booking.journeyType;
+
+        $('ticketFare').textContent = money(booking.fare);
+
+        $('ticketId').textContent = booking.bookingId;
+
+        $('ticketMethod').textContent = payment.paymentMethod;
+
+        $('ticketTransaction').textContent =
+          payment.transactionId || payment.paymentId;
+
+        $('qrcode').innerHTML = '';
+
+        const qrText = JSON.stringify({
+          ticketId: booking.bookingId,
+          source: booking.source,
+          destination: booking.destination,
+          status: booking.status,
+        });
+
+        if (window.QRCode) {
+          new QRCode($('qrcode'), {
+            text: qrText,
+            width: 170,
+            height: 170,
+          });
+        } else {
+          $('qrcode').textContent =
+            'QR library unavailable. Ticket ID: ' + booking.bookingId;
+        }
+
+        $('ticketSection').classList.remove('hidden');
+        $('ticketSection').scrollIntoView({ behavior: 'smooth' });
+      }
+
+      // --------------------------------------------------
+      // PRINT TICKET
+      // --------------------------------------------------
+
+      $('printBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      // --------------------------------------------------
+      // NEW JOURNEY
+      // --------------------------------------------------
+
+      $('newBookingBtn').addEventListener('click', () => {
+        $('ticketSection').classList.add('hidden');
+        $('paymentSection').classList.add('hidden');
+        $('fareBox').classList.add('hidden');
+        $('source').value = '';
+        $('destination').value = '';
+        $('otp').value = '';
+
+        currentFare = null;
+        currentBooking = null;
+        currentPayment = null;
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // --------------------------------------------------
+      // BOOKING HISTORY
+      // --------------------------------------------------
+
+      async function loadHistory() {
+        try {
+          const data = await api('/api/bookings');
+
+          if (!data.bookings.length) {
+            $('historyList').innerHTML =
+              '<p class="muted">No bookings found yet.</p>';
+            return;
+          }
+
+          $('historyList').innerHTML = data.bookings
+            .map(
+              (booking) => `
+      <div class="history-item">
+        <div class="history-head">
+          <b>${escapeHtml(booking.source)} → ${escapeHtml(
+                booking.destination
+              )}</b>
+          <span class="status ${booking.status}">${booking.status.replace(
+                '_',
+                ' '
+              )}</span>
+        </div>
+        <p class="hint">
+          ${booking.passengerCount} passenger(s) ·
+          ${booking.distanceKm} km ·
+          ${money(booking.fare)}
+        </p>
+        <p class="hint">Booking ID: ${escapeHtml(booking.bookingId)}</p>
+        <button class="secondary" data-view="${
+          booking.bookingId
+        }">View Details</button>
+        ${
+          booking.status === 'CONFIRMED' || booking.status === 'PENDING_PAYMENT'
+            ? `<button class="danger" data-cancel="${booking.bookingId}">Cancel Booking</button>`
+            : ''
+        }
+      </div>
+    `
+            )
+            .join('');
+
+          $('historyList')
+            .querySelectorAll('[data-view]')
+            .forEach((button) => {
+              button.addEventListener('click', () => {
+                lookupBooking(button.dataset.view);
+              });
+            });
+
+          $('historyList')
+            .querySelectorAll('[data-cancel]')
+            .forEach((button) => {
+              button.addEventListener('click', () => {
+                cancelBooking(button.dataset.cancel);
+              });
+            });
+        } catch (error) {
+          $('historyList').textContent = error.message;
+        }
+      }
+
+      $('refreshHistoryBtn').addEventListener('click', loadHistory);
+
+      // --------------------------------------------------
+      // BOOKING LOOKUP
+      // --------------------------------------------------
+
+      async function lookupBooking(id) {
+        try {
+          const data = await api('/api/bookings/' + encodeURIComponent(id));
+          const booking = data.booking;
+
+          $('lookupResult').innerHTML = `
+      <div class="fare-box">
+        <h3>Booking Details</h3>
+        <p><b>Route:</b> ${escapeHtml(booking.source)} → ${escapeHtml(
+            booking.destination
+          )}</p>
+        <p><b>Passengers:</b> ${booking.passengerNames
+          .map(escapeHtml)
+          .join(', ')}</p>
+        <p><b>Distance:</b> ${booking.distanceKm} km</p>
+        <p><b>Fare:</b> ${money(booking.fare)}</p>
+        <p><b>Status:</b> <span class="status ${booking.status}">${
+            booking.status
+          }</span></p>
+        <p class="hint">Booking ID: ${escapeHtml(booking.bookingId)}</p>
+      </div>
+    `;
+        } catch (error) {
+          $('lookupResult').textContent = error.message;
+        }
+      }
+
+      $('lookupBtn').addEventListener('click', () => {
+        const id = $('lookupId').value.trim();
+
+        if (!id) {
+          $('lookupResult').textContent = 'Enter a booking ID.';
+          return;
+        }
+
+        lookupBooking(id);
+      });
+
+      // --------------------------------------------------
+      // CANCEL BOOKING
+      // --------------------------------------------------
+
+      async function cancelBooking(id) {
+        if (!confirm('Are you sure you want to cancel this booking?')) {
+          return;
+        }
+
+        try {
+          const result = await post(
+            '/api/bookings/' + encodeURIComponent(id) + '/cancel',
+            {}
+          );
+
+          alert(result.message);
+          loadHistory();
+          lookupBooking(id);
+        } catch (error) {
+          alert(error.message);
+        }
+      }
+
+      // --------------------------------------------------
+      // SAFE HTML TEXT
+      // --------------------------------------------------
+
+      function escapeHtml(value) {
+        return String(value).replace(
+          /[&<>"']/g,
+          (char) =>
+            ({
+              '&': '&amp;',
+              '<': '&lt;',
+              '>': '&gt;',
+              '"': '&quot;',
+              "'": '&#39;',
+            }[char])
+        );
+      }
+
+      // --------------------------------------------------
+      // INITIAL LOAD
+      // --------------------------------------------------
+
+      loadStations();
+      loadHistory();
+    </script>
+
+    <style>
+      @media print {
+        body * {
+          visibility: hidden !important;
+        }
+        #ticketSection,
+        #ticketSection * {
+          visibility: visible !important;
+        }
+        #ticketSection {
+          display: block !important;
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          border: 0;
+          box-shadow: none;
+        }
+        #printBtn,
+        #newBookingBtn {
+          display: none !important;
+        }
+      }
+    </style>
+  </body>
 </html>
