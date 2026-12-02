@@ -25,7 +25,7 @@ const payments = new Map();
 const idempotencyKeys = new Map();
 
 // Prometheus metrics
-promClient.collectDefaultMetrics();
+
 
 const httpRequests = new promClient.Counter({
   name: "rail_http_requests_total",
