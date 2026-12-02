@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rail Range | Mumbai Local</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+    header {
+      background: #102b50;
+      color: white;
+      padding: 22px;
+      text-align: center;
+    }
+    main {
+      max-width: 750px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      padding: 24px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px #00000012;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 9px 0;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 15px;
+    }
+    button {
+      background: #1769aa;
+      color: white;
+      border: 0;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover { background: #104d80; }
+    .result {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #edf5ff;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+    }
+    .train {
+      border-bottom: 1px solid #ddd;
+      padding: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚆 Rail Range</h1>
+    <p>Mumbai Local Ticket Booking System</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Available Local Trains</h2>
+      <button onclick="loadTrains()">View Trains</button>
+      <div id="trains">Click View Trains to load services.</div>
+    </section>
+
+    <section class="card">
+      <h2>Book Your Ticket</h2>
+      <input id="passenger" placeholder="Passenger name">
+      <select id="train">
+        <option value="">Select a train</option>
+      </select>
+      <button onclick="bookTicket()">Book Ticket</button>
+      <div id="bookingResult" class="result">Your booking details will appear here.</div>
+    </section>
+
+    <section class="card">
+      <h2>Check Booking Status</h2>
+      <input id="bookingId" placeholder="Enter booking ID">
+      <button onclick="checkBooking()">Check Status</button>
+      <button onclick="cancelBooking()">Cancel Ticket</button>
+      <div id="statusResult" class="result"></div>
+    </section>
+
+    <section class="card">
+      <h2>Make Payment</h2>
+      <input id="paymentBookingId" placeholder="Enter confirmed booking ID">
+      <button onclick="makePayment()">Pay Now</button>
+      <div id="paymentResult" class="result"></div>
+    </section>
+  </main>
+
+  <script>
+    async function api(url, options = {}) {
+      const response = await fetch(url, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    async function loadTrains() {
+      const container = document.getElementById("trains");
+      const select = document.getElementById("train");
+
+      try {
+        const trains = await api("/api/trains");
+        container.innerHTML = "";
+        select.innerHTML = '<option value="">Select a train</option>';
+
+        trains.forEach(t => {
+          const item = document.createElement("div");
+          item.className = "train";
+          item.textContent =
+            `${t.name}: ${t.from} → ${t.to} | ₹${t.fare}`;
+          container.appendChild(item);
+
+          const option = document.createElement("option");
+          option.value = t.id;
+          option.textContent = `${t.name} (₹${t.fare})`;
+          select.appendChild(option);
+        });
+      } catch (error) {
+        container.textContent = error.message;
+      }
+    }
+
+    async function bookTicket() {
+      const passengerName =
+        document.getElementById("passenger").value;
+      const trainId = document.getElementById("train").value;
+
+      try {
+        const booking = await api("/api/bookings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID()
+          },
+          body: JSON.stringify({ passengerName, trainId })
+        });
+
+        document.getElementById("bookingId").value =
+          booking.bookingId;
+        document.getElementById("paymentBookingId").value =
+          booking.bookingId;
+
+        document.getElementById("bookingResult").textContent =
+          JSON.stringify(booking, null, 2);
+      } catch (error) {
+        document.getElementById("bookingResult").textContent =
+          error.message;
+      }
+    }
+
+    async function checkBooking() {
+      const id = document.getElementById("bookingId").value;
+
+      try {
+        const booking = await api(
+          `/api/bookings/${encodeURIComponent(id)}`
+        );
+        document.getElementById("statusResult").textContent =
+          JSON.stringify(booking, null, 2);
+      } catch (error) {
+        document.getElementById("statusResult").textContent =
+          error.message;
+      }
+    }
+
+    async function cancelBooking() {
+      const id = document.getElementById("bookingId").value;
+
+      try {
+        const booking = await api(
+          `/api/bookings/${encodeURIComponent(id)}/cancel`,
+          { method: "POST" }
+        );
+        document.getElementById("statusResult").textContent =
+          JSON.stringify(booking, null, 2);
+      } catch (error) {
+        document.getElementById("statusResult").textContent =
+          error.message;
+      }
+    }
+
+    async function makePayment() {
+      const bookingId =
+        document.getElementById("paymentBookingId").value;
+
+      try {
+        const payment = await api("/api/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ bookingId })
+        });
+        document.getElementById("paymentResult").textContent =
+          JSON.stringify(payment, null, 2);
+      } catch (error) {
+        document.getElementById("paymentResult").textContent =
+          error.message;
+      }
+    }
+  </script>
+</body>
+</html>
