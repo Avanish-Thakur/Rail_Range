@@ -8,9 +8,13 @@
     "dev": "node --watch src/server.js"
   },
   "dependencies": {
+    "@opentelemetry/auto-instrumentations-node": "^0.83.1",
+    "@opentelemetry/exporter-trace-otlp-grpc": "^0.301.2",
+    "@opentelemetry/sdk-node": "^0.301.2",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "pg": "^8.23.1",
     "prom-client": "^15.1.3"
   }
 }

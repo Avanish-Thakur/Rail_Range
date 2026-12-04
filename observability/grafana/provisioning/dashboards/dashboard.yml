@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: RailRange
+    orgId: 1
+    folder: RailRange
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

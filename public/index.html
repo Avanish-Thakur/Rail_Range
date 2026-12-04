@@ -393,6 +393,7 @@
       <div class="nav">
         <div class="logo">🚆 Rail <span>Range</span></div>
         <small>Mumbai Local Smart Ticketing</small>
+        <button id="rwToggle" type="button">📊 RailRange Admin</button>
       </div>
     </header>
 
@@ -684,7 +685,62 @@
           <a href="/metrics" target="_blank">Open /metrics</a>
         </div>
       </div>
-    </main>
+
+      <section id="railrange">
+        <h2 class="section-title">🛡️ RailRange Incident Intelligence</h2>
+
+        <div class="rw-panel" id="rwLoginPanel">
+          <h3>Administrator Login</h3>
+          <p class="rw-muted">Enter your RailRange admin token to access incident data.</p>
+          <input id="rwToken" type="password" autocomplete="off"
+                 placeholder="RailRange admin token" />
+          <button id="rwLogin" type="button">Secure Login</button>
+          <p id="rwLoginMessage" class="rw-muted" role="status"></p>
+        </div>
+
+        <div id="rwContent" style="display:none">
+          <div class="rw-panel">
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3>Incident Overview</h3>
+                <p class="rw-muted">Live data from the RailRange incident database</p>
+              </div>
+              <div>
+                <button id="rwRefresh" type="button">↻ Refresh</button>
+                <button id="rwLogout" class="secondary" type="button">Logout</button>
+              </div>
+            </div>
+            <div id="rwStats" class="rw-grid"></div>
+            <h4>Severity distribution</h4>
+            <p id="rwSeverity" class="rw-muted"></p>
+            <p id="rwLastUpdated" class="rw-muted"></p>
+            <p id="rwContentMessage" class="rw-muted" role="status"></p>
+          </div>
+
+          <div class="rw-panel">
+            <h3>Incident Records</h3>
+            <div class="rw-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Incident</th><th>Severity</th><th>Status</th>
+                    <th>Instance</th><th>Started</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="rwIncidentRows">
+                  <tr><td colspan="6">Loading incidents...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="rw-panel" id="rwDetails">
+            <h3>Incident Details</h3>
+            <p class="rw-muted">Select Details on an incident to inspect its information and trace ID.</p>
+          </div>
+        </div>
+      </section>
+\n    </main>
 
     <footer>
       Rail Range © 2026 | Mumbai Local Ticket Booking System<br />
@@ -1272,5 +1328,6 @@
         }
       }
     </style>
-  </body>
+    <script src="/railrange.js"></script>
+</body>
 </html>
