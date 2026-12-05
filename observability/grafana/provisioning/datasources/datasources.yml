@@ -15,6 +15,13 @@ datasources:
     access: proxy
     url: http://loki:3100
     editable: true
+    jsonData:
+      derivedFields:
+        - name: TraceID
+          matcherRegex: '"otelTraceId"\s*:\s*"([a-f0-9]{32})"'
+          datasourceUid: tempo
+          url: '$${__value.raw}'
+          urlDisplayLabel: 'View trace'
 
   - name: Tempo
     uid: tempo
@@ -25,10 +32,11 @@ datasources:
     jsonData:
       tracesToLogsV2:
         datasourceUid: loki
-        spanStartTimeShift: 1h
-        spanEndTimeShift: -1h
-        tags:
-          - key: service.name
-            value: service_name
+        spanStartTimeShift: -1h
+        spanEndTimeShift: 1h
+        filterByTraceID: false
+        filterBySpanID: false
+        customQuery: true
+        query: '{service_name="docker"} | json | otelTraceId="$${__trace.traceId}"'
       nodeGraph:
         enabled: true
